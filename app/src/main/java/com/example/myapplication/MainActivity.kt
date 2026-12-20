@@ -1,6 +1,10 @@
 package com.example.myapplication
 
 import android.os.Bundle
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.view.View
 import android.widget.ArrayAdapter
 import android.widget.Button
@@ -13,6 +17,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
+import androidx.core.content.ContextCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -34,6 +39,9 @@ class MainActivity : AppCompatActivity() {
     private lateinit var outcomeInput: Spinner
     private lateinit var noteInput: EditText
     private lateinit var formError: TextView
+    private val dateChanges = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) = viewModel.refresh()
+    }
     private val formBack = object : OnBackPressedCallback(false) {
         override fun handleOnBackPressed() = showVisits()
     }
@@ -66,7 +74,18 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
-        if (::viewModel.isInitialized) viewModel.refresh()
+        val filter = IntentFilter().apply {
+            addAction(Intent.ACTION_DATE_CHANGED)
+            addAction(Intent.ACTION_TIME_CHANGED)
+            addAction(Intent.ACTION_TIMEZONE_CHANGED)
+        }
+        ContextCompat.registerReceiver(this, dateChanges, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
+        viewModel.refresh()
+    }
+
+    override fun onPause() {
+        unregisterReceiver(dateChanges)
+        super.onPause()
     }
 
     private fun bindViews() {
