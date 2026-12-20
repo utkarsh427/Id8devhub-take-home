@@ -28,11 +28,11 @@ Run the tests with:
 - Shows visits logged today.
 - Saves visits locally before attempting sync, so app restarts do not lose them.
 - Displays `pending`, `syncing`, `failed`, or `synced` for each visit.
-- Uses WorkManager for background retry with exponential backoff.
+- Offline visits stay pending. WorkManager waits for connectivity and retries failures with exponential backoff. Tap **Retry sync** on a failed visit to request another attempt.
 - Uses a local fake endpoint for this take-home: the first sync attempt fails deliberately and the retry succeeds.
 
 The app uses a small MVVM structure. `VisitViewModel` owns screen actions, `VisitRepository` owns local data, and `VisitSyncWorker` owns background synchronization.
 
 ## What I would do next
 
-I would replace the fake endpoint with an authenticated API and add a real connectivity-aware sync queue. I would also add shop-front photo capture and move local storage to Room if the visit schema grows.
+I would move visits to Room so saving one visit updates one row instead of rewriting the entire local list.

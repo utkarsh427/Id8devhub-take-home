@@ -18,6 +18,7 @@ import androidx.lifecycle.ViewModelProvider
 import com.example.myapplication.sync.SyncScheduler
 import com.example.myapplication.visit.PersistentVisitRepository
 import com.example.myapplication.visit.Visit
+import com.example.myapplication.visit.SyncStatus
 import com.example.myapplication.visit.VisitViewModel
 import java.text.DateFormat
 import java.util.Date
@@ -121,6 +122,13 @@ class MainActivity : AppCompatActivity() {
             visitsContainer.addView(card, LinearLayout.LayoutParams(-1, -2).apply {
                 bottomMargin = 12
             })
+            if (visit.syncStatus == SyncStatus.FAILED) {
+                visitsContainer.addView(Button(this).apply {
+                    text = "Retry sync"
+                    contentDescription = "Retry sync for ${visit.shopName}"
+                    setOnClickListener { viewModel.retryVisit(visit.id) }
+                })
+            }
         }
     }
 
