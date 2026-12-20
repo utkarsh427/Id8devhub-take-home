@@ -3,11 +3,13 @@ package com.example.myapplication.visit
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.map
+import com.example.myapplication.sync.SyncScheduler
 import java.util.Calendar
 import java.util.UUID
 
 class VisitViewModel(
     private val repository: VisitRepository,
+    private val syncScheduler: SyncScheduler,
 ) : ViewModel() {
     val visits: LiveData<List<Visit>> = repository.observeVisits().map { allVisits ->
         allVisits
@@ -16,16 +18,18 @@ class VisitViewModel(
     }
 
     fun logVisit(shopName: String, outcome: String, note: String) {
-        repository.saveVisit(
-            Visit(
+        val visit = Visit(
                 id = UUID.randomUUID().toString(),
                 shopName = shopName.trim(),
                 outcome = outcome.trim(),
                 note = note.trim(),
                 createdAt = System.currentTimeMillis(),
-            ),
         )
+        repository.saveVisit(visit)
+        syncScheduler.schedule(visit.id)
     }
+
+    fun refresh() = repository.refresh()
 
     private fun isToday(visit: Visit): Boolean {
         val today = Calendar.getInstance()

@@ -8,14 +8,18 @@ import org.json.JSONObject
 
 interface VisitRepository {
     fun observeVisits(): LiveData<List<Visit>>
+    fun findVisit(id: String): Visit?
     fun saveVisit(visit: Visit)
     fun updateSyncStatus(id: String, status: SyncStatus)
+    fun refresh()
 }
 
 class InMemoryVisitRepository : VisitRepository {
     private val visits = MutableLiveData<List<Visit>>(emptyList())
 
     override fun observeVisits(): LiveData<List<Visit>> = visits
+
+    override fun findVisit(id: String): Visit? = visits.value?.find { it.id == id }
 
     override fun saveVisit(visit: Visit) {
         visits.value = listOf(visit) + (visits.value ?: emptyList())
@@ -26,13 +30,23 @@ class InMemoryVisitRepository : VisitRepository {
             if (it.id == id) it.copy(syncStatus = status) else it
         }
     }
+
+    override fun refresh() = Unit
 }
 
 class PersistentVisitRepository(context: Context) : VisitRepository {
     private val preferences = context.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
     private val visits = MutableLiveData(loadVisits())
 
+    init {
+        preferences.registerOnSharedPreferenceChangeListener { _, key ->
+            if (key == VISITS_KEY) visits.postValue(loadVisits())
+        }
+    }
+
     override fun observeVisits(): LiveData<List<Visit>> = visits
+
+    override fun findVisit(id: String): Visit? = visits.value?.find { it.id == id }
 
     override fun saveVisit(visit: Visit) {
         update { current -> listOf(visit) + current }
@@ -44,6 +58,10 @@ class PersistentVisitRepository(context: Context) : VisitRepository {
                 if (visit.id == id) visit.copy(syncStatus = status) else visit
             }
         }
+    }
+
+    override fun refresh() {
+        visits.value = loadVisits()
     }
 
     private fun update(transform: (List<Visit>) -> List<Visit>) {

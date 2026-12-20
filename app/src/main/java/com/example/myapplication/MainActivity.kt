@@ -15,6 +15,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
+import com.example.myapplication.sync.SyncScheduler
 import com.example.myapplication.visit.PersistentVisitRepository
 import com.example.myapplication.visit.Visit
 import com.example.myapplication.visit.VisitViewModel
@@ -42,10 +43,18 @@ class MainActivity : AppCompatActivity() {
             insets
         }
 
-        viewModel = ViewModelProvider(this, VisitViewModelFactory(repository))[VisitViewModel::class.java]
+        viewModel = ViewModelProvider(
+            this,
+            VisitViewModelFactory(repository, SyncScheduler(applicationContext)),
+        )[VisitViewModel::class.java]
         bindViews()
         bindForm()
         viewModel.visits.observe(this, ::renderVisits)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (::viewModel.isInitialized) viewModel.refresh()
     }
 
     private fun bindViews() {
@@ -96,6 +105,7 @@ class MainActivity : AppCompatActivity() {
         visits.forEach { visit ->
             val card = TextView(this).apply {
                 text = "${visit.shopName}\n${visit.outcome} · ${DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(visit.createdAt))}" +
+                    "\nSync: ${visit.syncStatus.name.lowercase().replace('_', ' ')}" +
                     if (visit.note.isBlank()) "" else "\n${visit.note}"
                 textSize = 16f
                 setTextColor(0xff222222.toInt())
@@ -121,9 +131,10 @@ class MainActivity : AppCompatActivity() {
 
 private class VisitViewModelFactory(
     private val repository: PersistentVisitRepository,
+    private val syncScheduler: SyncScheduler,
 ) : ViewModelProvider.Factory {
     @Suppress("UNCHECKED_CAST")
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
-        return VisitViewModel(repository) as T
+        return VisitViewModel(repository, syncScheduler) as T
     }
 }
