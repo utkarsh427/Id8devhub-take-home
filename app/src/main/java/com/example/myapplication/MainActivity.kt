@@ -23,7 +23,7 @@ import java.text.DateFormat
 import java.util.Date
 
 class MainActivity : AppCompatActivity() {
-    private val repository by lazy { PersistentVisitRepository(applicationContext) }
+    private val repository by lazy { PersistentVisitRepository.get(applicationContext) }
     private lateinit var viewModel: VisitViewModel
     private lateinit var visitsScreen: LinearLayout
     private lateinit var formScreen: ScrollView
@@ -85,7 +85,13 @@ class MainActivity : AppCompatActivity() {
             formError.visibility = View.VISIBLE
             return
         }
-        viewModel.logVisit(shopName, outcomeInput.selectedItem.toString(), noteInput.text.toString())
+        try {
+            viewModel.logVisit(shopName, outcomeInput.selectedItem.toString(), noteInput.text.toString())
+        } catch (error: java.io.IOException) {
+            formError.text = "Couldn't save this visit. Check available storage and try again."
+            formError.visibility = View.VISIBLE
+            return
+        }
         shopNameInput.text.clear()
         noteInput.text.clear()
         formError.visibility = View.GONE

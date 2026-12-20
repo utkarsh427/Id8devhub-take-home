@@ -12,15 +12,16 @@ class VisitSyncWorker(
 ) : Worker(context, workerParameters) {
     override fun doWork(): Result {
         val visitId = inputData.getString(VISIT_ID) ?: return Result.failure()
-        val repository = PersistentVisitRepository(applicationContext)
+        val repository = PersistentVisitRepository.get(applicationContext)
         val visit = repository.findVisit(visitId) ?: return Result.success()
 
-        repository.updateSyncStatus(visitId, SyncStatus.SYNCING)
-        return if (FakeSyncEndpoint(applicationContext).send(visit)) {
-            repository.updateSyncStatus(visitId, SyncStatus.SYNCED)
-            Result.success()
-        } else {
-            repository.updateSyncStatus(visitId, SyncStatus.FAILED)
+        if (visit.syncStatus == SyncStatus.SYNCED) return Result.success()
+        return try {
+            repository.updateSyncStatus(visitId, SyncStatus.SYNCING)
+            val sent = FakeSyncEndpoint(applicationContext).send(visit)
+            repository.updateSyncStatus(visitId, if (sent) SyncStatus.SYNCED else SyncStatus.FAILED)
+            if (sent) Result.success() else Result.retry()
+        } catch (error: java.io.IOException) {
             Result.retry()
         }
     }

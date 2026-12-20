@@ -34,19 +34,15 @@ class InMemoryVisitRepository : VisitRepository {
     override fun refresh() = Unit
 }
 
-class PersistentVisitRepository(context: Context) : VisitRepository {
+class PersistentVisitRepository private constructor(context: Context) : VisitRepository {
     private val preferences = context.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
-    private val visits = MutableLiveData(loadVisits())
-
-    init {
-        preferences.registerOnSharedPreferenceChangeListener { _, key ->
-            if (key == VISITS_KEY) visits.postValue(loadVisits())
-        }
-    }
+    private var current = loadVisits()
+    private val visits = MutableLiveData(current)
 
     override fun observeVisits(): LiveData<List<Visit>> = visits
 
-    override fun findVisit(id: String): Visit? = visits.value?.find { it.id == id }
+    @Synchronized
+    override fun findVisit(id: String): Visit? = current.find { it.id == id }
 
     override fun saveVisit(visit: Visit) {
         update { current -> listOf(visit) + current }
@@ -60,19 +56,22 @@ class PersistentVisitRepository(context: Context) : VisitRepository {
         }
     }
 
+    @Synchronized
     override fun refresh() {
-        visits.value = loadVisits()
+        visits.postValue(current)
     }
 
+    @Synchronized
     private fun update(transform: (List<Visit>) -> List<Visit>) {
-        val updated = transform(visits.value ?: emptyList())
-        visits.value = updated
+        val updated = transform(current)
         persist(updated)
+        current = updated
+        visits.postValue(updated)
     }
 
     private fun loadVisits(): List<Visit> {
         val stored = preferences.getString(VISITS_KEY, null) ?: return emptyList()
-        return runCatching {
+        return run {
             val array = JSONArray(stored)
             buildList(array.length()) {
                 for (index in 0 until array.length()) {
@@ -89,7 +88,7 @@ class PersistentVisitRepository(context: Context) : VisitRepository {
                     )
                 }
             }
-        }.getOrDefault(emptyList())
+        }
     }
 
     private fun persist(items: List<Visit>) {
@@ -106,11 +105,18 @@ class PersistentVisitRepository(context: Context) : VisitRepository {
                 },
             )
         }
-        preferences.edit().putString(VISITS_KEY, array.toString()).apply()
+        if (!preferences.edit().putString(VISITS_KEY, array.toString()).commit()) {
+            throw java.io.IOException("Could not save visits on this device")
+        }
     }
 
-    private companion object {
-        const val PREFERENCES_NAME = "field_visits"
-        const val VISITS_KEY = "visits"
+    companion object {
+        private const val PREFERENCES_NAME = "field_visits"
+        private const val VISITS_KEY = "visits"
+        private var instance: PersistentVisitRepository? = null
+
+        @Synchronized
+        fun get(context: Context): PersistentVisitRepository =
+            instance ?: PersistentVisitRepository(context.applicationContext).also { instance = it }
     }
 }
