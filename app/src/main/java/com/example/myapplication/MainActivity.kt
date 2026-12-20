@@ -15,14 +15,14 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
-import com.example.myapplication.visit.InMemoryVisitRepository
+import com.example.myapplication.visit.PersistentVisitRepository
 import com.example.myapplication.visit.Visit
 import com.example.myapplication.visit.VisitViewModel
 import java.text.DateFormat
 import java.util.Date
 
 class MainActivity : AppCompatActivity() {
-    private val repository = InMemoryVisitRepository()
+    private val repository by lazy { PersistentVisitRepository(applicationContext) }
     private lateinit var viewModel: VisitViewModel
     private lateinit var visitsScreen: LinearLayout
     private lateinit var formScreen: ScrollView
@@ -120,7 +120,7 @@ class MainActivity : AppCompatActivity() {
 }
 
 private class VisitViewModelFactory(
-    private val repository: InMemoryVisitRepository,
+    private val repository: PersistentVisitRepository,
 ) : ViewModelProvider.Factory {
     @Suppress("UNCHECKED_CAST")
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
