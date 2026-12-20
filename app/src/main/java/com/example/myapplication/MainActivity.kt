@@ -10,6 +10,7 @@ import android.widget.ScrollView
 import android.widget.Spinner
 import android.widget.TextView
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -33,6 +34,9 @@ class MainActivity : AppCompatActivity() {
     private lateinit var outcomeInput: Spinner
     private lateinit var noteInput: EditText
     private lateinit var formError: TextView
+    private val formBack = object : OnBackPressedCallback(false) {
+        override fun handleOnBackPressed() = showVisits()
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -50,7 +54,14 @@ class MainActivity : AppCompatActivity() {
         )[VisitViewModel::class.java]
         bindViews()
         bindForm()
+        onBackPressedDispatcher.addCallback(this, formBack)
+        if (savedInstanceState?.getBoolean("editingVisit") == true) showForm()
         viewModel.visits.observe(this, ::renderVisits)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean("editingVisit", formBack.isEnabled)
     }
 
     override fun onResume() {
@@ -93,9 +104,6 @@ class MainActivity : AppCompatActivity() {
             formError.visibility = View.VISIBLE
             return
         }
-        shopNameInput.text.clear()
-        noteInput.text.clear()
-        formError.visibility = View.GONE
         showVisits()
     }
 
@@ -133,11 +141,17 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showForm() {
+        formBack.isEnabled = true
         visitsScreen.visibility = View.GONE
         formScreen.visibility = View.VISIBLE
     }
 
     private fun showVisits() {
+        formBack.isEnabled = false
+        shopNameInput.text.clear()
+        noteInput.text.clear()
+        outcomeInput.setSelection(0)
+        formError.visibility = View.GONE
         formScreen.visibility = View.GONE
         visitsScreen.visibility = View.VISIBLE
     }
