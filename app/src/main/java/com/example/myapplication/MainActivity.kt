@@ -1,20 +1,129 @@
 package com.example.myapplication
 
 import android.os.Bundle
+import android.view.View
+import android.widget.ArrayAdapter
+import android.widget.Button
+import android.widget.EditText
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.Spinner
+import android.widget.TextView
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import com.example.myapplication.visit.InMemoryVisitRepository
+import com.example.myapplication.visit.Visit
+import com.example.myapplication.visit.VisitViewModel
+import java.text.DateFormat
+import java.util.Date
 
 class MainActivity : AppCompatActivity() {
+    private val repository = InMemoryVisitRepository()
+    private lateinit var viewModel: VisitViewModel
+    private lateinit var visitsScreen: LinearLayout
+    private lateinit var formScreen: ScrollView
+    private lateinit var visitsContainer: LinearLayout
+    private lateinit var shopNameInput: EditText
+    private lateinit var outcomeInput: Spinner
+    private lateinit var noteInput: EditText
+    private lateinit var formError: TextView
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContentView(R.layout.activity_main)
-        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main)) { v, insets ->
+        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main)) { view, insets ->
             val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
+            view.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
             insets
         }
+
+        viewModel = ViewModelProvider(this, VisitViewModelFactory(repository))[VisitViewModel::class.java]
+        bindViews()
+        bindForm()
+        viewModel.visits.observe(this, ::renderVisits)
+    }
+
+    private fun bindViews() {
+        visitsScreen = findViewById(R.id.visitsScreen)
+        formScreen = findViewById(R.id.formScreen)
+        visitsContainer = findViewById(R.id.visitsContainer)
+        shopNameInput = findViewById(R.id.shopNameInput)
+        outcomeInput = findViewById(R.id.outcomeInput)
+        noteInput = findViewById(R.id.noteInput)
+        formError = findViewById(R.id.formError)
+    }
+
+    private fun bindForm() {
+        outcomeInput.adapter = ArrayAdapter(
+            this,
+            android.R.layout.simple_spinner_dropdown_item,
+            listOf("Successful", "Needs follow-up", "No sale"),
+        )
+        findViewById<Button>(R.id.addVisitButton).setOnClickListener { showForm() }
+        findViewById<Button>(R.id.cancelVisitButton).setOnClickListener { showVisits() }
+        findViewById<Button>(R.id.saveVisitButton).setOnClickListener { saveVisit() }
+    }
+
+    private fun saveVisit() {
+        val shopName = shopNameInput.text.toString().trim()
+        if (shopName.isEmpty()) {
+            formError.text = "Enter a shop name"
+            formError.visibility = View.VISIBLE
+            return
+        }
+        viewModel.logVisit(shopName, outcomeInput.selectedItem.toString(), noteInput.text.toString())
+        shopNameInput.text.clear()
+        noteInput.text.clear()
+        formError.visibility = View.GONE
+        showVisits()
+    }
+
+    private fun renderVisits(visits: List<Visit>) {
+        visitsContainer.removeAllViews()
+        if (visits.isEmpty()) {
+            visitsContainer.addView(TextView(this).apply {
+                text = "No visits logged today"
+                textSize = 16f
+                setTextColor(0xff666666.toInt())
+            })
+            return
+        }
+        visits.forEach { visit ->
+            val card = TextView(this).apply {
+                text = "${visit.shopName}\n${visit.outcome} · ${DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(visit.createdAt))}" +
+                    if (visit.note.isBlank()) "" else "\n${visit.note}"
+                textSize = 16f
+                setTextColor(0xff222222.toInt())
+                setPadding(16, 16, 16, 16)
+                setBackgroundColor(0xfff1f3f4.toInt())
+            }
+            visitsContainer.addView(card, LinearLayout.LayoutParams(-1, -2).apply {
+                bottomMargin = 12
+            })
+        }
+    }
+
+    private fun showForm() {
+        visitsScreen.visibility = View.GONE
+        formScreen.visibility = View.VISIBLE
+    }
+
+    private fun showVisits() {
+        formScreen.visibility = View.GONE
+        visitsScreen.visibility = View.VISIBLE
+    }
+}
+
+private class VisitViewModelFactory(
+    private val repository: InMemoryVisitRepository,
+) : ViewModelProvider.Factory {
+    @Suppress("UNCHECKED_CAST")
+    override fun <T : ViewModel> create(modelClass: Class<T>): T {
+        return VisitViewModel(repository) as T
     }
 }
