@@ -7,6 +7,7 @@ import org.junit.Assert.assertNotNull
 import org.junit.Rule
 import org.junit.Test
 
+/** Checks that a logged visit starts pending, schedules its own ID, and can record a sync result. */
 class VisitViewModelTest {
     @get:Rule
     val instantTaskExecutorRule = InstantTaskExecutorRule()

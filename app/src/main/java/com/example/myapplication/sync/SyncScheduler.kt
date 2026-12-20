@@ -11,11 +11,18 @@ import androidx.work.WorkRequest
 import androidx.work.ExistingWorkPolicy
 import java.util.concurrent.TimeUnit
 
+/** Requests background sync by stable visit ID. */
 interface VisitSyncScheduler {
+    /** Queues an initial or recovered visit for delivery. */
     fun schedule(visitId: String)
+    /** Requests a fresh attempt after a user taps Retry. */
     fun retry(visitId: String) = schedule(visitId)
 }
 
+/**
+ * Queues one network-constrained WorkManager job per visit with exponential backoff.
+ * Ordinary scheduling keeps existing work. A manual retry replaces it and still requires connectivity.
+ */
 class SyncScheduler(context: Context) : VisitSyncScheduler {
     private val workManager = WorkManager.getInstance(context)
 

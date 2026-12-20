@@ -30,6 +30,7 @@ import java.text.DateFormat
 import java.util.Date
 import com.google.android.material.color.MaterialColors
 
+/** Hosts the daily visit list and entry form. The open form is restored alongside Android’s saved view state. */
 class MainActivity : AppCompatActivity() {
     private val repository by lazy { PersistentVisitRepository.get(applicationContext) }
     private lateinit var viewModel: VisitViewModel
@@ -110,6 +111,7 @@ class MainActivity : AppCompatActivity() {
         findViewById<Button>(R.id.saveVisitButton).setOnClickListener { saveVisit() }
     }
 
+    /** Keeps the draft visible if validation or local persistence fails. */
     private fun saveVisit() {
         val shopName = shopNameInput.text.toString().trim()
         if (shopName.isEmpty()) {
@@ -177,6 +179,7 @@ class MainActivity : AppCompatActivity() {
     }
 }
 
+/** Supplies the shared visit store and background scheduler to the activity-scoped ViewModel. */
 private class VisitViewModelFactory(
     private val repository: PersistentVisitRepository,
     private val syncScheduler: SyncScheduler,

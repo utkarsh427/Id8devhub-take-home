@@ -8,6 +8,7 @@ import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
 
+/** Exercises delivery across failure, retry, and a repeated request after acknowledgement. */
 class SyncVisitTest {
     @get:Rule val executor = InstantTaskExecutorRule()
 

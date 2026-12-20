@@ -6,14 +6,21 @@ import androidx.lifecycle.MutableLiveData
 import org.json.JSONArray
 import org.json.JSONObject
 
+/** Local source of visit records used by the daily list and the sync worker. */
 interface VisitRepository {
+    /** Observes visits across all dates, including older visits awaiting sync. */
     fun observeVisits(): LiveData<List<Visit>>
+    /** Returns the current record for [id], or null if it is absent. */
     fun findVisit(id: String): Visit?
+    /** Adds a newly logged [visit] to the local collection. */
     fun saveVisit(visit: Visit)
+    /** Records [status] for the matching visit while preserving its captured details. */
     fun updateSyncStatus(id: String, status: SyncStatus)
+    /** Allows observers to re-evaluate the current list when the local calendar date changes. */
     fun refresh()
 }
 
+/** Process-local store used by unit tests. */
 class InMemoryVisitRepository : VisitRepository {
     private val visits = MutableLiveData<List<Visit>>(emptyList())
 
@@ -34,6 +41,10 @@ class InMemoryVisitRepository : VisitRepository {
     override fun refresh() = Unit
 }
 
+/**
+ * Stores visits in app-private preferences. Form saves and worker updates share one lock.
+ * A write commits the updated list to disk before publishing it to observers.
+ */
 class PersistentVisitRepository private constructor(context: Context) : VisitRepository {
     private val preferences = context.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
     private var current = loadVisits()
@@ -115,6 +126,7 @@ class PersistentVisitRepository private constructor(context: Context) : VisitRep
         private const val VISITS_KEY = "visits"
         private var instance: PersistentVisitRepository? = null
 
+        /** Returns the process-wide store shared by the activity and background workers. */
         @Synchronized
         fun get(context: Context): PersistentVisitRepository =
             instance ?: PersistentVisitRepository(context.applicationContext).also { instance = it }
