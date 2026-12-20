@@ -33,6 +33,12 @@ Run the tests with:
 
 The app uses a small MVVM structure. `VisitViewModel` owns screen actions, `VisitRepository` owns local data, and `VisitSyncWorker` owns background synchronization.
 
+## Device verification
+
+On a Redmi Note 8 Pro running Android 11, both instrumentation tests passed. With no active network, a visit saved as pending. After a force-stop and cold launch, the list still showed its outcome, note, and pending status. Restoring connectivity triggered the fake endpoint's first failure. WorkManager retried automatically, and the same visit changed to synced without a duplicate row.
+
+To run the device tests on a connected phone or emulator, use `./gradlew connectedDebugAndroidTest`.
+
 ## What I would do next
 
 I would move visits to Room so saving one visit updates one row instead of rewriting the entire local list.
