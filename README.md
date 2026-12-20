@@ -4,10 +4,10 @@ An offline-first Android app for field agents to record shop visits when signal 
 
 ## Run
 
-From the repository root:
+With Android SDK 37 installed, `adb` on your PATH, and one Android 7.0 or newer device or emulator connected, run this from the repository root.
 
 ```bash
-./gradlew installDebug
+./gradlew installDebug && adb shell am start -n com.example.myapplication/.MainActivity
 ```
 
 Or build the APK without installing it:
