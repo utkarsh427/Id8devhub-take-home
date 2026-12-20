@@ -3,13 +3,13 @@ package com.example.myapplication.visit
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.map
-import com.example.myapplication.sync.SyncScheduler
+import com.example.myapplication.sync.VisitSyncScheduler
 import java.util.Calendar
 import java.util.UUID
 
 class VisitViewModel(
     private val repository: VisitRepository,
-    private val syncScheduler: SyncScheduler,
+    private val syncScheduler: VisitSyncScheduler,
 ) : ViewModel() {
     val visits: LiveData<List<Visit>> = repository.observeVisits().map { allVisits ->
         allVisits

@@ -1,0 +1,38 @@
+# Field Visits
+
+An offline-first Android app for field agents to record shop visits when signal is unreliable.
+
+## Run
+
+From the repository root:
+
+```bash
+./gradlew installDebug
+```
+
+Or build the APK without installing it:
+
+```bash
+./gradlew assembleDebug
+```
+
+Run the tests with:
+
+```bash
+./gradlew testDebugUnitTest
+```
+
+## What it does
+
+- Logs a shop name, outcome, and optional note.
+- Shows visits logged today.
+- Saves visits locally before attempting sync, so app restarts do not lose them.
+- Displays `pending`, `syncing`, `failed`, or `synced` for each visit.
+- Uses WorkManager for background retry with exponential backoff.
+- Uses a local fake endpoint for this take-home: the first sync attempt fails deliberately and the retry succeeds.
+
+The app uses a small MVVM structure. `VisitViewModel` owns screen actions, `VisitRepository` owns local data, and `VisitSyncWorker` owns background synchronization.
+
+## What I would do next
+
+I would replace the fake endpoint with an authenticated API and add a real connectivity-aware sync queue. I would also add shop-front photo capture and move local storage to Room if the visit schema grows.
