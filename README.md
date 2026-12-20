@@ -26,7 +26,7 @@ Run the tests with:
 
 - Logs a shop name, outcome, and optional note.
 - Shows visits logged today.
-- Saves visits locally before attempting sync, so app restarts do not lose them.
+- Saves visits to Room before attempting sync, so app restarts do not lose them. Existing visits are imported from the previous preferences store on first access.
 - Displays `pending`, `syncing`, `failed`, or `synced` for each visit.
 - Offline visits stay pending. WorkManager waits for connectivity and retries failures with exponential backoff. Tap **Retry sync** on a failed visit to request another attempt.
 - Uses a local fake endpoint for this take-home: the first sync attempt fails deliberately and the retry succeeds.
@@ -41,4 +41,4 @@ To run the device tests on a connected phone or emulator, use `./gradlew connect
 
 ## What I would do next
 
-I would move visits to Room so saving one visit updates one row instead of rewriting the entire local list.
+I would replace the local sync stub with an API that deduplicates retries by visit ID.

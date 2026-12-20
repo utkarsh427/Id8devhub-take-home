@@ -2,7 +2,7 @@ package com.example.myapplication.visit
 
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.map
+import androidx.lifecycle.MediatorLiveData
 import com.example.myapplication.sync.VisitSyncScheduler
 import java.util.Calendar
 import java.util.UUID
@@ -12,30 +12,35 @@ class VisitViewModel(
     private val repository: VisitRepository,
     private val syncScheduler: VisitSyncScheduler,
 ) : ViewModel() {
-    init {
-        repository.observeVisits().value.orEmpty()
-            .filter { it.syncStatus != SyncStatus.SYNCED }
-            .forEach { syncScheduler.schedule(it.id) }
-    }
+    private val allVisits = repository.observeVisits()
+    private var recovered = false
+    private val today = MediatorLiveData<List<Visit>>()
 
     /** Requests another attempt if the visit is still marked failed. */
-    fun retryVisit(id: String) {
+    suspend fun retryVisit(id: String) {
         if (repository.findVisit(id)?.syncStatus == SyncStatus.FAILED) syncScheduler.retry(id)
     }
 
     /** Visits captured on the device’s current local date, newest first. */
-    val visits: LiveData<List<Visit>> = repository.observeVisits().map { allVisits ->
-        allVisits
-            .filter(::isToday)
-            .sortedByDescending(Visit::createdAt)
+    val visits: LiveData<List<Visit>> = today
+
+    init {
+        today.addSource(allVisits) { stored ->
+            if (!recovered) {
+                stored.filter { it.syncStatus != SyncStatus.SYNCED }
+                    .forEach { syncScheduler.schedule(it.id) }
+                recovered = true
+            }
+            refresh()
+        }
     }
 
     /**
      * Saves a pending visit locally before scheduling its first sync attempt.
      *
-     * @throws java.io.IOException if the persistent store cannot commit the visit.
+     * @throws android.database.sqlite.SQLiteException if Room cannot commit the visit.
      */
-    fun logVisit(shopName: String, outcome: String, note: String) {
+    suspend fun logVisit(shopName: String, outcome: String, note: String) {
         val visit = Visit(
                 id = UUID.randomUUID().toString(),
                 shopName = shopName.trim(),
@@ -48,7 +53,11 @@ class VisitViewModel(
     }
 
     /** Reapplies the date filter when the screen resumes or the device clock changes. */
-    fun refresh() = repository.refresh()
+    fun refresh() {
+        allVisits.value?.let { stored ->
+            today.value = stored.filter(::isToday).sortedByDescending(Visit::createdAt)
+        }
+    }
 
     private fun isToday(visit: Visit): Boolean {
         val today = Calendar.getInstance()

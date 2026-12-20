@@ -4,6 +4,7 @@ import com.example.myapplication.sync.VisitSyncScheduler
 import androidx.arch.core.executor.testing.InstantTaskExecutorRule
 import androidx.lifecycle.Observer
 import java.util.Calendar
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Rule
@@ -15,7 +16,7 @@ class VisitViewModelTest {
     val instantTaskExecutorRule = InstantTaskExecutorRule()
 
     @Test
-    fun loggingVisitSavesPendingVisitAndSchedulesSync() {
+    fun loggingVisitSavesPendingVisitAndSchedulesSync() = runBlocking {
         val repository = InMemoryVisitRepository()
         val scheduler = RecordingScheduler()
         val viewModel = VisitViewModel(repository, scheduler)
@@ -31,7 +32,7 @@ class VisitViewModelTest {
     }
 
     @Test
-    fun repositoryUpdatesVisitSyncStatus() {
+    fun repositoryUpdatesVisitSyncStatus() = runBlocking {
         val repository = InMemoryVisitRepository()
         val visit = Visit("1", "Corner Shop", "No sale", "", System.currentTimeMillis())
         repository.saveVisit(visit)
@@ -43,7 +44,7 @@ class VisitViewModelTest {
     }
 
     @Test
-    fun dailyListExcludesYesterdayAndOrdersTodayNewestFirst() {
+    fun dailyListExcludesYesterdayAndOrdersTodayNewestFirst() = runBlocking {
         val morning = Calendar.getInstance().apply { set(Calendar.HOUR_OF_DAY, 8) }
         val afternoon = (morning.clone() as Calendar).apply { add(Calendar.HOUR_OF_DAY, 4) }
         val yesterday = (morning.clone() as Calendar).apply { add(Calendar.DATE, -1) }
@@ -62,18 +63,24 @@ class VisitViewModelTest {
     }
 
     @Test
-    fun reopeningSchedulesUnfinishedVisitsEvenFromPreviousDays() {
+    fun reopeningSchedulesUnfinishedVisitsEvenFromPreviousDays() = runBlocking {
         val repository = InMemoryVisitRepository()
         SyncStatus.values().forEach {
             repository.saveVisit(Visit(it.name, "Shop", "Successful", "", 0L, it))
         }
         val scheduler = RecordingScheduler()
-        VisitViewModel(repository, scheduler)
-        assertEquals(listOf("FAILED", "PENDING", "SYNCING"), scheduler.scheduledIds.sorted())
+        val visits = VisitViewModel(repository, scheduler).visits
+        val observer = Observer<List<Visit>> { }
+        visits.observeForever(observer)
+        try {
+            assertEquals(listOf("FAILED", "PENDING", "SYNCING"), scheduler.scheduledIds.sorted())
+        } finally {
+            visits.removeObserver(observer)
+        }
     }
 
     @Test
-    fun manualRetrySchedulesOnlyFailedVisits() {
+    fun manualRetrySchedulesOnlyFailedVisits() = runBlocking {
         val repository = InMemoryVisitRepository()
         val scheduler = RecordingScheduler()
         val model = VisitViewModel(repository, scheduler)

@@ -11,8 +11,12 @@ constraintlayout = "2.1.4"
 lifecycle = "2.8.7"
 work = "2.9.1"
 archCore = "2.2.0"
+room = "2.8.4"
+ksp = "2.3.4"
 
 [libraries]
+androidx-room-runtime = { group = "androidx.room", name = "room-runtime", version.ref = "room" }
+androidx-room-compiler = { group = "androidx.room", name = "room-compiler", version.ref = "room" }
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 androidx-junit = { group = "androidx.test.ext", name = "junit", version.ref = "junitVersion" }
@@ -28,4 +32,5 @@ androidx-arch-core-testing = { group = "androidx.arch.core", name = "core-testin
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
+ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
 

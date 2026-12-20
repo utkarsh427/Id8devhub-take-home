@@ -1,6 +1,7 @@
 package com.example.myapplication
 
 import android.os.Bundle
+import android.database.sqlite.SQLiteException
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -21,6 +22,8 @@ import androidx.core.content.ContextCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
 import com.example.myapplication.sync.SyncScheduler
 import com.example.myapplication.visit.PersistentVisitRepository
 import com.example.myapplication.visit.Visit
@@ -119,14 +122,22 @@ class MainActivity : AppCompatActivity() {
             formError.visibility = View.VISIBLE
             return
         }
-        try {
-            viewModel.logVisit(shopName, outcomeInput.selectedItem.toString(), noteInput.text.toString())
-        } catch (error: java.io.IOException) {
-            formError.text = "Couldn't save this visit. Check available storage and try again."
-            formError.visibility = View.VISIBLE
-            return
+        val save = findViewById<Button>(R.id.saveVisitButton)
+        val cancel = findViewById<Button>(R.id.cancelVisitButton)
+        save.isEnabled = false
+        cancel.isEnabled = false
+        lifecycleScope.launch {
+            try {
+                viewModel.logVisit(shopName, outcomeInput.selectedItem.toString(), noteInput.text.toString())
+                showVisits()
+            } catch (error: SQLiteException) {
+                formError.text = "Couldn't save this visit. Check available storage and try again."
+                formError.visibility = View.VISIBLE
+            } finally {
+                save.isEnabled = true
+                cancel.isEnabled = true
+            }
         }
-        showVisits()
     }
 
     private fun renderVisits(visits: List<Visit>) {
@@ -156,7 +167,7 @@ class MainActivity : AppCompatActivity() {
                 visitsContainer.addView(Button(this).apply {
                     text = "Retry sync"
                     contentDescription = "Retry sync for ${visit.shopName}"
-                    setOnClickListener { viewModel.retryVisit(visit.id) }
+                    setOnClickListener { lifecycleScope.launch { viewModel.retryVisit(visit.id) } }
                 })
             }
         }

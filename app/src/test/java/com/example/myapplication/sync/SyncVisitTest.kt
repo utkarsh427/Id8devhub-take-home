@@ -7,12 +7,13 @@ import com.example.myapplication.visit.Visit
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
+import kotlinx.coroutines.runBlocking
 
 /** Exercises delivery across failure, retry, and a repeated request after acknowledgement. */
 class SyncVisitTest {
     @get:Rule val executor = InstantTaskExecutorRule()
 
-    @Test fun failedVisitSurvivesRetryAndIsSentOnlyUntilAcknowledged() {
+    @Test fun failedVisitSurvivesRetryAndIsSentOnlyUntilAcknowledged() = runBlocking {
         val repository = InMemoryVisitRepository()
         val visit = Visit("one", "Corner Shop", "Successful", "Owner present", 100L)
         repository.saveVisit(visit)

@@ -1,7 +1,9 @@
 package com.example.myapplication.sync
 
 import android.content.Context
-import androidx.work.Worker
+import androidx.work.CoroutineWorker
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.work.WorkerParameters
 import com.example.myapplication.visit.PersistentVisitRepository
 
@@ -9,12 +11,14 @@ import com.example.myapplication.visit.PersistentVisitRepository
 class VisitSyncWorker(
     context: Context,
     workerParameters: WorkerParameters,
-) : Worker(context, workerParameters) {
+) : CoroutineWorker(context, workerParameters) {
     /** Requests WorkManager backoff for a retryable outcome. A missing input ID is a permanent request error. */
-    override fun doWork(): Result {
+    override suspend fun doWork(): Result {
         val visitId = inputData.getString(VISIT_ID) ?: return Result.failure()
         val repository = PersistentVisitRepository.get(applicationContext)
-        val complete = syncVisit(visitId, repository, FakeSyncEndpoint(applicationContext)::send)
+        val complete = withContext(Dispatchers.IO) {
+            syncVisit(visitId, repository, FakeSyncEndpoint(applicationContext)::send)
+        }
         return if (complete) Result.success() else Result.retry()
     }
 

@@ -1,5 +1,8 @@
 package com.example.myapplication.visit
 
+import androidx.room.Entity
+import androidx.room.PrimaryKey
+
 /** Local record of sync progress. FAILED visits remain on the device and are eligible for retry. */
 enum class SyncStatus {
     PENDING,
@@ -18,7 +21,9 @@ enum class SyncStatus {
  * @property createdAt Capture time in milliseconds since the Unix epoch.
  * @property syncStatus Most recently recorded sync state.
  */
+@Entity(tableName = "visits")
 data class Visit(
+    @PrimaryKey
     val id: String,
     val shopName: String,
     val outcome: String,
