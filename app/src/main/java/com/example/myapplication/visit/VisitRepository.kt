@@ -1,6 +1,7 @@
 package com.example.myapplication.visit
 
 import android.content.Context
+import android.content.SharedPreferences
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import org.json.JSONArray
@@ -45,8 +46,7 @@ class InMemoryVisitRepository : VisitRepository {
  * Stores visits in app-private preferences. Form saves and worker updates share one lock.
  * A write commits the updated list to disk before publishing it to observers.
  */
-class PersistentVisitRepository private constructor(context: Context) : VisitRepository {
-    private val preferences = context.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
+class PersistentVisitRepository internal constructor(private val preferences: SharedPreferences) : VisitRepository {
     private var current = loadVisits()
     private val visits = MutableLiveData(current)
 
@@ -129,6 +129,8 @@ class PersistentVisitRepository private constructor(context: Context) : VisitRep
         /** Returns the process-wide store shared by the activity and background workers. */
         @Synchronized
         fun get(context: Context): PersistentVisitRepository =
-            instance ?: PersistentVisitRepository(context.applicationContext).also { instance = it }
+            instance ?: PersistentVisitRepository(
+                context.applicationContext.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE),
+            ).also { instance = it }
     }
 }
