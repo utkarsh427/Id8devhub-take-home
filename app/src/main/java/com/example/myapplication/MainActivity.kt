@@ -28,6 +28,7 @@ import com.example.myapplication.visit.SyncStatus
 import com.example.myapplication.visit.VisitViewModel
 import java.text.DateFormat
 import java.util.Date
+import com.google.android.material.color.MaterialColors
 
 class MainActivity : AppCompatActivity() {
     private val repository by lazy { PersistentVisitRepository.get(applicationContext) }
@@ -132,7 +133,7 @@ class MainActivity : AppCompatActivity() {
             visitsContainer.addView(TextView(this).apply {
                 text = "No visits logged today"
                 textSize = 16f
-                setTextColor(0xff666666.toInt())
+                setTextColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurfaceVariant))
             })
             return
         }
@@ -142,9 +143,9 @@ class MainActivity : AppCompatActivity() {
                     "\nSync: ${visit.syncStatus.name.lowercase().replace('_', ' ')}" +
                     if (visit.note.isBlank()) "" else "\n${visit.note}"
                 textSize = 16f
-                setTextColor(0xff222222.toInt())
+                setTextColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurface))
                 setPadding(16, 16, 16, 16)
-                setBackgroundColor(0xfff1f3f4.toInt())
+                setBackgroundColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorSurfaceVariant))
             }
             visitsContainer.addView(card, LinearLayout.LayoutParams(-1, -2).apply {
                 bottomMargin = 12
